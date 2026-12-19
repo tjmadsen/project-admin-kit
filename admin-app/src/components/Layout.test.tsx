@@ -84,6 +84,27 @@ describe('Layout role navigation', () => {
   })
 })
 
+describe('Compact navigation', () => {
+  it('restores the collapsed preference while keeping named destinations and appearance controls', () => {
+    const renderLayout = () => render(<MemoryRouter><Layout user={user} role="admin"><p>Content</p></Layout></MemoryRouter>)
+    const first = renderLayout()
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse navigation' }))
+    first.unmount()
+
+    const reloaded = renderLayout()
+    expect(screen.getByRole('button', { name: 'Expand navigation' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('title', 'Tasks')
+    expect(screen.getByRole('link', { name: 'Operations' })).toHaveAttribute('href', '/operations')
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand navigation' }))
+    reloaded.unmount()
+    renderLayout()
+    expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true')
+  })
+})
+
 describe('Layout appearance toggle', () => {
   const radio = (name: string) => within(screen.getByRole('radiogroup', { name: 'Appearance' })).getByRole('radio', { name })
 

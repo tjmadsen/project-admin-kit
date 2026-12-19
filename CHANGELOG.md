@@ -22,6 +22,8 @@ record the version they were installed or upgraded from in
 
 ### Changed
 
+- Desktop work-item views give more space to the selected thread with a
+  collapsible, remembered navigation rail and a full-height detail pane.
 - The loop confirmation detector no longer names a specific person; it matches
   requests addressed to "you" or "the (project) owner".
 

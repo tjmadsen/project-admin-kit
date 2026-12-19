@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { BACKEND, signOut, type SessionUser } from '../data'
 import { detectSidebarSwipe, resolveEdgeSwipeAction } from '../lib/edge-swipe'
 import type { AccessRole } from '../lib/auth'
+import { readPreference, writePreference } from '../lib/preferences'
 import { THEME_LABELS, THEME_PREFERENCES, readTheme, writeTheme, type ThemePreference } from '../lib/theme'
 import { useDetailBack } from './DetailBackContext'
 import ProjectMark from './ProjectMark'
@@ -32,6 +33,8 @@ const icons: Record<string, ReactNode> = {
   terminal: <><path d="m5 7 4 4-4 4M11 17h7"/><rect x="2" y="3" width="20" height="18" rx="3"/></>,
 }
 
+const sidebarPreference = 'project-admin-sidebar'
+
 const themeIcons: Record<ThemePreference, ReactNode> = {
   system: <><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></>,
   light: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></>,
@@ -40,6 +43,7 @@ const themeIcons: Record<ThemePreference, ReactNode> = {
 
 export default function Layout({ user, role, children }: { user: SessionUser; role: AccessRole; children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => readPreference(sidebarPreference, 'expanded') === 'collapsed')
   const [theme, setTheme] = useState<ThemePreference>(() => readTheme())
   const location = useLocation()
   const { isDetailOpen, goBack } = useDetailBack()
@@ -49,6 +53,13 @@ export default function Layout({ user, role, children }: { user: SessionUser; ro
   const productionHost = (() => { try { return new URL(projectConfig.project.productionUrl).host } catch { return projectConfig.project.productionUrl } })()
 
   useEffect(() => { setOpen(false) }, [location.pathname])
+
+  const toggleSidebar = () => {
+    const next = !collapsed
+    writePreference(sidebarPreference, next ? 'collapsed' : 'expanded')
+    setCollapsed(next)
+  }
+  const toggleLabel = collapsed ? 'Expand navigation' : 'Collapse navigation'
 
   const chooseTheme = (preference: ThemePreference) => {
     writeTheme(preference)
@@ -97,14 +108,17 @@ export default function Layout({ user, role, children }: { user: SessionUser; ro
   return (
     <div className="app-shell">
       {open && <button aria-label="Close navigation" className="nav-scrim" onClick={() => setOpen(false)} />}
-      <aside id="admin-navigation" className={`sidebar ${open ? 'open' : ''}`}>
+      <aside id="admin-navigation" className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
         <div className="brand">
           <ProjectMark />
-          <div><strong>{projectConfig.project.shortName}</strong><span>{role === 'admin' ? 'Admin' : 'Collaborator'}</span></div>
+          <div className="brand-name"><strong>{projectConfig.project.shortName}</strong><span>{role === 'admin' ? 'Admin' : 'Collaborator'}</span></div>
+          <button type="button" className="sidebar-collapse" aria-label={toggleLabel} aria-expanded={!collapsed} title={toggleLabel} onClick={toggleSidebar}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">{collapsed ? <path d="m9 6 6 6-6 6M4 4v16"/> : <path d="m15 6-6 6 6 6M20 4v16"/>}</svg>
+          </button>
         </div>
         <nav aria-label="Main navigation">
           {visibleNav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setOpen(false)}>
+            <NavLink key={item.to} to={item.to} end={item.to === '/'} title={collapsed ? item.label : undefined} onClick={() => setOpen(false)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{icons[item.icon]}</svg>
               <span>{item.label}</span>
             </NavLink>
@@ -112,12 +126,12 @@ export default function Layout({ user, role, children }: { user: SessionUser; ro
         </nav>
         <div className="sidebar-status"><i /><span>{role === 'admin' ? 'Production' : 'Collaborator access'}</span><small>{role === 'admin' ? productionHost : [...WORK_KINDS.map((kind) => kind.shortLabel), 'Loops', 'Activity'].join(' · ')}</small></div>
         <div className="account">
-          {user.photoURL ? <img src={user.photoURL} alt="" /> : <div className="avatar">{fallbackInitials}</div>}
-          <div><strong>{user.displayName || user.email?.split('@')[0] || 'Collaborator'}</strong><span>{user.email}</span></div>
+          {user.photoURL ? <img src={user.photoURL} alt="" title={collapsed ? user.email || undefined : undefined} /> : <div className="avatar" title={collapsed ? user.email || undefined : undefined}>{fallbackInitials}</div>}
+          <div className="account-name"><strong>{user.displayName || user.email?.split('@')[0] || 'Collaborator'}</strong><span>{user.email}</span></div>
           {BACKEND !== 'local' && <button title="Sign out" aria-label="Sign out" onClick={() => void signOut()}>↗</button>}
           <div className="theme-toggle" role="radiogroup" aria-label="Appearance">
             {THEME_PREFERENCES.map((preference) => (
-              <button key={preference} type="button" role="radio" aria-checked={theme === preference} className={theme === preference ? 'active' : ''} onClick={() => chooseTheme(preference)}>
+              <button key={preference} type="button" role="radio" aria-checked={theme === preference} className={theme === preference ? 'active' : ''} title={collapsed ? THEME_LABELS[preference] : undefined} onClick={() => chooseTheme(preference)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">{themeIcons[preference]}</svg>
                 <span>{THEME_LABELS[preference]}</span>
               </button>

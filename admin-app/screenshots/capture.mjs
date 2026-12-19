@@ -35,6 +35,13 @@ const SCENES = [
   { name: 'dashboard', route: '/', query: {} },
   { name: 'features-list', route: '/features', query: {} },
   { name: 'features-detail', route: '/features', query: { item: 'FR-25' } },
+  {
+    name: 'features-detail-collapsed', route: '/features', query: { item: 'FR-25' }, viewports: ['desktop'],
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Collapse navigation' }).click()
+      await page.getByRole('button', { name: 'Expand navigation' }).waitFor()
+    },
+  },
   { name: 'tasks-list', route: '/tasks', query: {} },
   { name: 'loops', route: '/loops', query: {} },
   {
