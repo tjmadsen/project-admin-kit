@@ -71,7 +71,8 @@ harness in [admin-app/screenshots/](admin-app/screenshots/README.md).
   in a subdirectory of one, or sit beside it (`layout.productRoot`), and
   `npm run kit:upgrade` 3-way merges later kit releases.
 - **Operations console.** Responsive React/Vite app with dark mode: backlog,
-  threads with attachments, routing by model, effort, and machine, run history
+  threads with attachments, a collapsible desktop navigation rail and full-height
+  work-item detail, routing by model, effort, and machine, run history
   with live progress, stale-run recovery, provider usage, and user management.
 - **Optional extras.** Lifecycle email/push Functions, a SwiftUI iOS shell, and
   TestFlight release tooling ([extras/README.md](extras/README.md)).
